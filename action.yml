@@ -1,0 +1,56 @@
+name: "Concurrency Debt Auditor"
+description: "Fail the build if Swift 6 concurrency debt grew past cda-baseline.json."
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  path:
+    description: "Path to the project to check."
+    required: false
+    default: "."
+  provider:
+    description: "Force a provider: tuist, spm, xcodeproj, or flat."
+    required: false
+    default: ""
+  mode:
+    description: "check (fail on growth) or scan (report only)."
+    required: false
+    default: "check"
+
+runs:
+  using: "composite"
+  steps:
+    # Uses a cda already on PATH (a pinned install, or this repo's own CI),
+    # otherwise downloads the latest released binary.
+    - name: Set up cda
+      shell: bash
+      run: |
+        if command -v cda >/dev/null; then
+          echo "CDA_BIN=$(command -v cda)" >> "$GITHUB_ENV"
+          exit 0
+        fi
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          macOS-*) asset=cda-macos.tar.gz ;;
+          Linux-X64) asset=cda-linux.tar.gz ;;
+          *) echo "::error::no cda binary for $RUNNER_OS $RUNNER_ARCH"; exit 1 ;;
+        esac
+        dir="$RUNNER_TEMP/cda"
+        mkdir -p "$dir"
+        curl -fsSL "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/latest/download/$asset" | tar -xz -C "$dir"
+        echo "CDA_BIN=$dir/cda" >> "$GITHUB_ENV"
+
+    - name: Run cda
+      shell: bash
+      env:
+        CDA_PATH: ${{ inputs.path }}
+        CDA_PROVIDER: ${{ inputs.provider }}
+        CDA_MODE: ${{ inputs.mode }}
+      run: |
+        case "$CDA_MODE" in
+          check|scan) ;;
+          *) echo "::error::mode must be 'check' or 'scan', got '$CDA_MODE'"; exit 1 ;;
+        esac
+        args=("$CDA_MODE" "$CDA_PATH")
+        [ -n "$CDA_PROVIDER" ] && args+=(--provider "$CDA_PROVIDER")
+        "$CDA_BIN" "${args[@]}"

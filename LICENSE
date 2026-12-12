@@ -1,0 +1,64 @@
+Concurrency Debt Auditor (cda) — End User License Agreement
+
+Copyright (c) 2026 Andrei Palonski. All rights reserved.
+
+This agreement covers the cda binaries, the GitHub Action and the Homebrew
+formula published at https://github.com/skerjie/Concurrency-Debt-Auditor-Releases
+(the "Software"). By installing or using the Software you accept it.
+
+1. Free use
+
+   You may install and use the Software at no cost if you are:
+
+   a) an individual using it for your own projects, commercial or not; or
+   b) an organization in which no more than 3 developers work on the projects
+      the Software is used with (the "free tier").
+
+   "Use" includes running the Software on your machines and in continuous
+   integration for those projects.
+
+2. Commercial license
+
+   An organization in which more than 3 developers work on projects the
+   Software is used with needs a commercial license for each of those
+   developers. To get one, open an issue at
+   https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/issues
+   titled "Commercial license".
+
+3. Restrictions
+
+   You may not:
+
+   a) sell, rent, sublicense or redistribute the Software, except unmodified
+      copies kept inside your organization (for example a CI cache or an
+      internal mirror);
+   b) modify, decompile or reverse engineer the Software, except where the
+      law allows it regardless of this agreement;
+   c) remove or alter this agreement or any copyright notice.
+
+4. Your code and your output
+
+   The Software runs locally and does not send your code anywhere. Reports,
+   baselines, snapshots and other output it produces from your code are yours.
+
+5. No warranty
+
+   The Software is provided "as is", without warranty of any kind, express or
+   implied, including fitness for a particular purpose and non-infringement.
+
+6. Limitation of liability
+
+   To the extent the law allows, the author is not liable for any damages
+   arising from the use of or inability to use the Software, even if advised
+   of the possibility of such damages.
+
+7. Termination
+
+   This agreement ends automatically if you breach it. You must then stop
+   using the Software and delete your copies.
+
+8. Changes
+
+   A new version of the Software may come with a new version of this
+   agreement. The version you received with a given release keeps applying
+   to that release.
