@@ -12,12 +12,12 @@ class Cda < Formula
 
   on_macos do
     url "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/download/v0.3.0/cda-macos.tar.gz"
-    sha256 "d6dddd0e4b6c3d60c60c24e7429ec2f21fe16703e52e18ec28bbb4061a5c1d5c"
+    sha256 "1cad0bcb19a16eed40b4a54acb06ec0c283d6dc79a649c1d8dfd9b2b24f2e2d4"
   end
 
   on_linux do
     url "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/download/v0.3.0/cda-linux.tar.gz"
-    sha256 "5eb91e7d6bba17db40da08251393aeb4dbd0e2df3c9a525df174e1e404a49118"
+    sha256 "36077089a27b653e34231b3d7e144c5752d10c84f07d172d65d4c5ab48726862"
   end
 
   def install
