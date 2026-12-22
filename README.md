@@ -54,6 +54,8 @@ cda plan       # what to migrate next, in dependency order
 cda baseline   # freeze today's debt into cda-baseline.json
 cda check      # exit 1 if debt grew — put this in CI
 cda diff main  # what this branch did to the debt
+cda history    # is the debt growing or shrinking, week by week
+cda report     # all of it as one HTML page to pass on
 cda explain    # what a marker means, and how to remove it
 ```
 
@@ -191,6 +193,10 @@ Baselines written before this (`schemaVersion: 1`) hold only counts: `check`
 still compares those, says so, and `cda baseline` or `--auto-tighten` upgrades
 the file.
 
+Upgrading `cda` doesn't break the build. When a new version brings new rules,
+`check` lists what they find as a warning, and enforces them once the baseline has
+been recorded again.
+
 | Flag | Effect |
 | --- | --- |
 | `--auto-tighten` | on a passing run, shrink the baseline to current debt — the ratchet only turns one way. Recommended on `main` |
@@ -220,6 +226,75 @@ where a clean checkout would not — a Tuist project needs its dependencies reso
 before it can be modelled at all. It is informational and always exits 0; `check`
 is what gates a build. In CI the base branch has to exist locally: `actions/checkout`
 fetches a single commit unless told otherwise (`fetch-depth: 0`).
+
+### `cda history` — is it growing or shrinking
+
+```
+$ cda history --weeks 156
+Concurrency debt by week
+
+  2024-09-14  5716278   0
+  2024-10-14  232531d  73  █████████████████████████████████
+  2024-10-23  1e8392b  80  ████████████████████████████████████
+  …
+  2026-12-02  e2b7fd3  89  ████████████████████████████████████████
+
+  0 → 89 (+89) since 2023-11-19, code 14018 → 14874 LOC
+    preconcurrency-attr  0 → 65 (+65)
+    unchecked-sendable  0 → 21 (+21)
+    …
+```
+
+(Alamofire, abridged.) One point per week, counted back from the last commit, on
+the main line of history (`--first-parent`). Like `diff`, it reads git and checks
+nothing out, so there is nothing to set up beforehand: a year of swift-nio takes
+about 8 seconds. Uncommitted changes are not included.
+
+| Flag | Effect |
+| --- | --- |
+| `--weeks N` | how far to go back (default 26) |
+| `--format json` | every point with its commit, files, lines of code and count per rule |
+
+A jump like the one above is usually a migration starting, not code getting worse:
+the markers appear when a module turns strict checking on.
+
+What is in scope is decided by today's project: test targets, `.cdaignore` and files
+outside any target are left out of old commits too. A file deleted since then is
+counted with its neighbours, unless a directory in its path ends in `Tests`. CI needs
+the full history: `fetch-depth: 0` for `actions/checkout`; `cda` warns about a shallow
+clone.
+
+### `cda report` — a page to pass on
+
+```
+$ cda report --html
+Wrote cda-report.html
+```
+
+Everything above as one HTML file, for someone who will never run `cda`: the totals,
+the trend from `cda history`, the kinds of debt, a map of the modules by migration
+wave, and the migration plan. Point at a module on the map to see what it depends on
+and what depends on it. The file loads nothing from the network and contains module
+names and counts, but no source code.
+
+| Flag | Effect |
+| --- | --- |
+| `--output FILE` | where to write it (default `cda-report.html` in the current directory) |
+| `--weeks N` | how much history the trend covers (default 26) |
+
+The numbers describe the working tree; the trend covers commits only. Without git
+history the report is still made, and says that the trend is missing. As a CI artifact:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0        # the trend needs history
+- run: cda report --html
+- uses: actions/upload-artifact@v4
+  with:
+    name: concurrency-debt
+    path: cda-report.html
+```
 
 ### `cda snapshot` — code-free metrics
 
@@ -252,19 +327,33 @@ your architecture stays private. `--output file.json` writes to disk instead of 
 
 | Rule | Detects | Weight |
 | --- | --- | ---: |
+| `retroactive-sendable` | `@retroactive @unchecked Sendable`: vouching for another module's type | 4 |
 | `unchecked-sendable` | `@unchecked Sendable` conformances | 3 |
 | `nonisolated-unsafe` | `nonisolated(unsafe)` properties | 3 |
+| `sendable-typealias` | `@unchecked S`, where `S` is a typealias of `Sendable` or a protocol inheriting it | 3 |
+| `unsafe-flags` | build settings that turn checking off, e.g. `-strict-concurrency=minimal` or `-disable-dynamic-actor-isolation` | 3 |
 | `assume-isolated` | `MainActor.assumeIsolated { … }` and the same on any actor | 2 |
+| `unchecked-box` | each use of a wrapper such as `UnsafeTransfer(x)` or `UncheckedSendable(x)` | 2 |
+| `unsafe-isolation` | `@MainActor(unsafe)`, `@_unsafeInheritExecutor` | 2 |
 | `preconcurrency-import` | `@preconcurrency import X` | 1 |
 | `preconcurrency-attr` | `@preconcurrency` on declarations / conformances | 1 |
 | `unsafe-continuation` | `withUnsafe[Throwing]Continuation` | 1 |
 
-All six are detected from the **AST** (SwiftSyntax), so markers inside comments
+All but `unsafe-flags` are detected from the **AST** (SwiftSyntax), so markers inside comments
 and string literals are never false-flagged. `assume-isolated` is matched by name,
 and only where the call is handed the operation to run, as the actor method always
 is — swift-nio's unrelated `eventLoop.assumeIsolated()` takes none and is not
 counted. Every finding across the 11-project corpus was checked against its source
 line.
+
+`unchecked-box` also goes by name: `Unchecked…` or `Unsafe…` with `Sendable`,
+`Transfer` or `Box` in it. A box called something else is missed, though its
+declaration still counts as `unchecked-sendable`.
+
+`unsafe-flags` reads `unsafeFlags` in `Package.swift` and `OTHER_SWIFT_FLAGS` in Xcode
+and Tuist projects, and counts one marker per flag and module. In `Package.swift` and
+`Project.swift` it can be acknowledged with `// cda:allow unsafe-flags` on the flag's
+line. `diff` and `history` read source files only and leave it out.
 
 `cda explain <rule>` says what to do about one: why the marker is debt, the ways
 to remove it — each one checked against the Swift 6 compiler — and when keeping it
