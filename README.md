@@ -421,8 +421,9 @@ The scanner degrades gracefully. Level 0 always works; Level 1 adds the module g
 
 The format is auto-detected; `--provider tuist\|spm\|xcodeproj\|flat` forces one.
 An `.xcodeproj` is read with its synchronized folders (Xcode 16 and later) and the
-local Swift packages it references; a workspace adds every project and package it
-lists, inside groups too.
+local Swift packages it references or keeps in such a folder; a workspace adds every
+project and package it lists, inside groups too. With CocoaPods, development pods
+count as modules once `pod install` has run; third-party ones don't.
 
 A source file compiled into several targets counts in each of those modules — each
 has to migrate it — but once in the project total, so the module column can add up
@@ -564,6 +565,9 @@ Known and deliberate — better stated than discovered:
   checking somewhere has passed it. What can't be resolved shows as `unknown` and
   carries the 1.5× multiplier: Xcode's own variables (`$(SDKROOT)`), operators
   (`$(X:default=…)`).
+- For a Tuist project without `SWIFT_VERSION` in the project's `base` settings, `cda`
+  applies Tuist's own default, 5.0. Tuist writes it into every target, where it wins
+  over an `.xcconfig`, unless `defaultSettings` excludes it.
 - The ratchet keys markers on module, rule and enclosing type, so moving code
   between modules, or renaming a type that holds a marker, reads as a new marker.
 
