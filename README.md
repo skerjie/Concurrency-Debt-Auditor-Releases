@@ -422,7 +422,11 @@ The scanner degrades gracefully. Level 0 always works; Level 1 adds the module g
 The format is auto-detected; `--provider tuist\|spm\|xcodeproj\|flat` forces one.
 An `.xcodeproj` is read with its synchronized folders (Xcode 16 and later) and the
 local Swift packages it references; a workspace adds every project and package it
-lists.
+lists, inside groups too.
+
+A source file compiled into several targets counts in each of those modules — each
+has to migrate it — but once in the project total, so the module column can add up
+to more than the total. `scan` says so when it does.
 
 ### Leaving code out: `.cdaignore`
 
@@ -548,8 +552,10 @@ Known and deliberate — better stated than discovered:
   say so on stderr. `baseline`, `check` and `snapshot` refuse instead: they are keyed
   on module names, and measuring a nameless stand-in against a baseline written for
   real modules would report a debt increase that never happened.
-- Xcode implicit dependencies aren't visible to any tool, `cda` included; workspace
-  cross-project edges are best-effort.
+- In an `.xcodeproj`, dependencies come from target dependencies and from the
+  products a target links (`Core.framework`, `libCore.a`), across the projects of a
+  workspace. One that is only `import`ed, or linked through `OTHER_LDFLAGS`, isn't
+  seen.
 - A module's language mode is read from build settings the way Xcode layers them:
   target, its `.xcconfig`, project, the project's `.xcconfig`, with `#include`s,
   `$(OTHER_SETTING)` references and `$(inherited)` followed. `cda` doesn't know
@@ -557,8 +563,7 @@ Known and deliberate — better stated than discovered:
   under Swift 6 checking if any variant of it is — code that compiles with full
   checking somewhere has passed it. What can't be resolved shows as `unknown` and
   carries the 1.5× multiplier: Xcode's own variables (`$(SDKROOT)`), operators
-  (`$(X:default=…)`), and Tuist settings given per configuration rather than in
-  `base`.
+  (`$(X:default=…)`).
 - The ratchet keys markers on module, rule and enclosing type, so moving code
   between modules, or renaming a type that holds a marker, reads as a new marker.
 
