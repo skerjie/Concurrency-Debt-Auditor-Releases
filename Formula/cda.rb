@@ -7,17 +7,17 @@
 class Cda < Formula
   desc "Audit and track your Swift 6 concurrency migration"
   homepage "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases"
-  version "0.4.2"
+  version "0.4.3"
   license :cannot_represent  # proprietary, free up to 3 developers: see LICENSE
 
   on_macos do
-    url "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/download/v0.4.2/cda-macos.tar.gz"
-    sha256 "797089fa949b55674567590d30bbcca6b9ee71aa8d9508f7f45231d06552d1b1"
+    url "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/download/v0.4.3/cda-macos.tar.gz"
+    sha256 "dd0bc9dea3d7fd97c35e6b3442a3cf6d9a5aa7b9460c93dc1c8d8d88c29b17b7"
   end
 
   on_linux do
-    url "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/download/v0.4.2/cda-linux.tar.gz"
-    sha256 "453c98a1dbfb67750b1a450fb92815e970459b5d66a092bda47d783e0af29ba5"
+    url "https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/download/v0.4.3/cda-linux.tar.gz"
+    sha256 "52b67bc3f847da0f3c160ae8f5d6026c6016a497870bae4cbcefa8a8a2bba447"
   end
 
   def install

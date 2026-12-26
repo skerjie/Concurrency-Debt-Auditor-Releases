@@ -421,8 +421,10 @@ The scanner degrades gracefully. Level 0 always works; Level 1 adds the module g
 
 The format is auto-detected; `--provider tuist\|spm\|xcodeproj\|flat` forces one.
 An `.xcodeproj` is read with its synchronized folders (Xcode 16 and later) and the
-local Swift packages it references or keeps in such a folder; a workspace adds every
-project and package it lists, inside groups too. With CocoaPods, development pods
+local Swift packages it references, however they were added; a workspace adds every
+project and package it lists, inside groups too. A `Package.swift` next to an Xcode
+project wins, unless it has nothing but tests: for an app with a helper package at
+its root, pass `--provider xcodeproj`. With CocoaPods, development pods
 count as modules once `pod install` has run; third-party ones don't.
 
 A source file compiled into several targets counts in each of those modules — each
