@@ -227,6 +227,9 @@ before it can be modelled at all. It is informational and always exits 0; `check
 is what gates a build. In CI the base branch has to exist locally: `actions/checkout`
 fetches a single commit unless told otherwise (`fetch-depth: 0`).
 
+`--format markdown` prints the same as a table for a pull request comment, new
+markers first and at most 100 rows. See [In CI](#in-ci) for a workflow that posts it.
+
 ### `cda history` — is it growing or shrinking
 
 ```
@@ -523,8 +526,72 @@ counts, it can tell which marker is new only when a rule went from 0 to 1 in a
 module; otherwise it reports the regression once, without a line, rather than
 flagging code nobody touched.
 
-`cda` dogfoods this: its own CI runs `cda check` against itself on every push,
-and runs this action too.
+To get the diff as a comment on the pull request, updated on every push:
+
+```yaml
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  cda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the base branch has to be there to compare with
+      - uses: skerjie/Concurrency-Debt-Auditor-Releases@main
+      - name: Comment on the pull request
+        if: ${{ !cancelled() }}   # also when the check above has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          "$CDA_BIN" diff "origin/$GITHUB_BASE_REF" --format markdown > "$RUNNER_TEMP/cda.md"
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/cda.md" --edit-last --create-if-none
+```
+
+`--edit-last` edits the last comment the workflow's token has written. If other
+workflows comment as `github-actions` too, drop it and `--create-if-none` to post a
+new comment each time. On pull requests from forks the token is read-only, so the
+comment can't be posted.
+
+`cda` dogfoods the action: its own CI runs `cda check` against itself on every push,
+and runs the action too.
+
+On GitLab, in `.gitlab-ci.yml`:
+
+```yaml
+cda:
+  image: swift:latest
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - apt-get -q update && apt-get -q install -y curl
+    - curl -fsSL https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/latest/download/cda-linux.tar.gz | tar -xz -C /usr/local/bin
+  script:
+    - cda check
+```
+
+On Bitbucket, in `bitbucket-pipelines.yml`:
+
+```yaml
+pipelines:
+  pull-requests:
+    '**':
+      - step:
+          name: Concurrency debt
+          image: swift:latest
+          script:
+            - apt-get -q update && apt-get -q install -y curl
+            - curl -fsSL https://github.com/skerjie/Concurrency-Debt-Auditor-Releases/releases/latest/download/cda-linux.tar.gz | tar -xz -C /usr/local/bin
+            - cda check
+```
+
+The Linux build is x86_64 only, so pick an x86_64 runner. The Swift image is there
+because `cda` asks `swift` to describe packages; an `.xcodeproj` without local
+packages is read without it. A Tuist project needs `tuist` on the runner as well.
 
 ## Privacy
 
